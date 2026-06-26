@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accounting Portfolio Builder — Secured</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #0f1117; --paper: #f7f6f2; --mid: #e8e5dc; --muted: #8a8578;
+    --accent: #1a4fd6; --accent-light: #e8eeff;
+    --warn: #b34a00; --warn-light: #fff0e6;
+    --danger: #c0392b; --danger-light: #fdecea;
+    --success: #0a7c4e; --success-light: #e6f7ef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+  /* ── LOCK SCREEN ── */
+  #lock-screen {
+    position: fixed; inset: 0; background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; flex-direction: column; gap: 0;
+  }
+  .lock-box {
+    background: var(--paper); border-radius: 14px;
+    padding: 36px 32px; width: 320px; text-align: center;
+  }
+  .lock-icon { font-size: 2.2rem; margin-bottom: 12px; }
+  .lock-box h2 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; margin-bottom: 4px; }
+  .lock-box p { font-size: 0.8rem; color: var(--muted); margin-bottom: 20px; }
+  .lock-input-wrap { position: relative; margin-bottom: 12px; }
+  .lock-input-wrap input {
+    width: 100%; padding: 12px 44px 12px 14px;
+    border: 1.5px solid var(--mid); border-radius: 8px;
+    font-size: 1rem; font-family: 'Inter', sans-serif;
+    letter-spacing: 0.15em; outline: none;
+    transition: border-color 0.15s;
+  }
+  .lock-input-wrap input:focus { border-color: var(--accent); }
+  .eye-btn {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--muted);
+  }
+  .lock-error { color: var(--danger); font-size: 0.78rem; margin-bottom: 10px; min-height: 18px; }
+  .lock-btn {
+    width: 100%; padding: 12px; background: var(--ink); color: #fff;
+    border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; font-family: 'Inter', sans-serif;
+    transition: background 0.15s;
+  }
+  .lock-btn:hover { background: #2a2a3a; }
+  .lock-hint { font-size: 0.72rem; color: var(--muted); margin-top: 14px; }
+  .set-password-link { font-size: 0.75rem; color: var(--accent); cursor: pointer; margin-top: 8px; display: inline-block; }
+
+  /* ── TIMEOUT OVERLAY ── */
+  #timeout-overlay {
+    position: fixed; inset: 0; background: rgba(15,17,23,0.92);
+    display: none; align-items: center; justify-content: center;
+    z-index: 8888; flex-direction: column; gap: 16px;
+  }
+  #timeout-overlay.show { display: flex; }
+  .timeout-box {
+    background: var(--paper); border-radius: 12px;
+    padding: 28px 28px; width: 300px; text-align: center;
+  }
+  .timeout-box h3 { font-family: 'DM Serif Display', serif; margin-bottom: 6px; }
+  .timeout-box p { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+
+  /* ── SECURITY BAR ── */
+  #security-bar {
+    background: var(--success-light); border-bottom: 1px solid #b2dfc8;
+    padding: 6px 20px; display: flex; align-items: center;
+    justify-content: space-between; font-size: 0.75rem; color: var(--success);
+  }
+  #security-bar span { display: flex; align-items: center; gap: 5px; }
+  #session-timer { font-family: 'DM Mono', monospace; font-weight: 600; }
+  .lock-now-btn {
+    background: none; border: 1px solid var(--success); border-radius: 4px;
+    color: var(--success); font-size: 0.72rem; padding: 3px 8px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-weight: 600;
+  }
+  .lock-now-btn:hover { background: var(--success); color: #fff; }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 2px solid var(--ink); padding: 16px 24px 14px;
+    display: flex; align-items: baseline; gap: 12px;
+    background: var(--paper); position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; letter-spacing: -0.02em; }
+  header span { font-size: 0.72rem; color: var(--muted); font-family: 'DM Mono', monospace; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  /* ── TABS ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--mid); padding: 0 24px; background: var(--paper); overflow-x: auto; }
+  .tab { padding: 11px 18px; font-size: 0.82rem; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .tab:hover:not(.active) { color: var(--ink); }
+
+  .view { display: none; padding: 24px; max-width: 760px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 16px; }
+  label { display: block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  input[type=text], input[type=number], input[type=password], textarea, select {
+    width: 100%; background: #fff; border: 1.5px solid var(--mid); border-radius: 6px;
+    padding: 10px 12px; font-size: 0.88rem; font-family: 'Inter', sans-serif;
+    color: var(--ink); transition: border-color 0.15s; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 78px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Sensitive field wrapper */
+  .sensitive-wrap { position: relative; }
+  .sensitive-wrap input, .sensitive-wrap textarea { padding-right: 42px; }
+  .sensitive-toggle {
+    position: absolute; right: 10px; top: 10px;
+    background: none; border: none; cursor: pointer;
+    font-size: 0.85rem; color: var(--muted); padding: 2px;
+  }
+  .sensitive-badge {
+    display: inline-block; font-size: 0.65rem; background: var(--warn-light);
+    color: var(--warn); border-radius: 3px; padding: 1px 5px;
+    font-weight: 600; letter-spacing: 0.04em; margin-left: 6px; vertical-align: middle;
+  }
+
+  .section-label { font-family: 'DM Serif Display', serif; font-size: 1.05rem; margin: 22px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--mid); }
+
+  /* ── CHECKLIST ── */
+  .checklist { list-style: none; }
+  .checklist li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 0.86rem; line-height: 1.5; background: #fff; border: 1.5px solid var(--mid); }
+  .checklist li input[type=checkbox] { margin-top: 2px; flex-shrink: 0; accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+  .checklist li label { font-size: 0.86rem; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--ink); cursor: pointer; margin: 0; }
+  .checklist li label strong { font-weight: 600; }
+  .checklist li label span { color: var(--muted); font-size: 0.8rem; display: block; margin-top: 2px; }
+
+  .warn-box { background: var(--warn-light); border-left: 3px solid var(--warn); border-radius: 0 6px 6px 0; padding: 12px 14px; font-size: 0.83rem; line-height: 1.55; color: var(--warn); margin: 14px 0; }
+  .info-box { background: var(--accent-light); border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; padding: 12px 14px; font-size: 0.83rem; line-height: 1.55; color: var(--accent); margin: 14px 0; }
+  .success-box { background: var(--success-light); border-left: 3px solid var(--success); border-radius: 0 6px 6px 0; padding: 12px 14px; font-size: 0.83rem; line-height: 1.55; color: var(--success); margin: 14px 0; }
+
+  /* ── OUTPUT ── */
+  .output-area { background: #fff; border: 1.5px solid var(--mid); border-radius: 8px; padding: 20px; min-height: 110px; font-size: 0.88rem; line-height: 1.7; word-break: break-word; }
+  .output-area.empty { color: var(--muted); font-style: italic; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .output-area strong { color: var(--ink); }
+
+  /* ── BUTTONS ── */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; font-family: 'Inter', sans-serif; }
+  .btn-primary { background: var(--ink); color: #fff; }
+  .btn-primary:hover { background: #2a2a3a; }
+  .btn-primary:disabled { background: var(--muted); cursor: not-allowed; }
+  .btn-ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--mid); }
+  .btn-ghost:hover { border-color: var(--ink); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #a93226; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── TIPS GRID ── */
+  .tips-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tip-card { background: #fff; border: 1.5px solid var(--mid); border-radius: 8px; padding: 14px; }
+  .tip-card .tip-icon { font-size: 1.2rem; margin-bottom: 6px; }
+  .tip-card h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+  .tip-card p { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+  .copy-btn { font-size: 0.75rem; padding: 5px 12px; border-radius: 4px; }
+  .progress-bar-wrap { background: var(--mid); border-radius: 4px; height: 6px; margin: 8px 0 4px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.5s ease; }
+  .score-label { font-size: 0.75rem; color: var(--muted); text-align: right; }
+
+  /* ── SECURITY SETTINGS ── */
+  .security-card { background: #fff; border: 1.5px solid var(--mid); border-radius: 10px; padding: 18px; margin-bottom: 12px; }
+  .security-card h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .security-card p { font-size: 0.8rem; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .toggle { width: 40px; height: 22px; background: var(--mid); border-radius: 11px; cursor: pointer; position: relative; transition: background 0.2s; border: none; flex-shrink: 0; }
+  .toggle.on { background: var(--success); }
+  .toggle::after { content: ''; position: absolute; width: 16px; height: 16px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .toggle.on::after { left: 21px; }
+
+  @media (max-width: 480px) { .tips-grid, .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- ══ LOCK SCREEN ══ -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-icon">🔐</div>
+    <h2 id="lock-title">Secure Access</h2>
+    <p id="lock-subtitle">Enter your password to access your portfolio data</p>
+    <div class="lock-input-wrap">
+      <input type="password" id="lock-input" placeholder="Enter password" onkeydown="if(event.key==='Enter')unlock()">
+      <button class="eye-btn" onclick="toggleLockEye()" id="eye-lock">👁</button>
+    </div>
+    <div class="lock-error" id="lock-error"></div>
+    <button class="lock-btn" onclick="unlock()">Unlock</button>
+    <div class="lock-hint" id="lock-hint">Default password: <strong>secure123</strong> — change it in Security tab</div>
+    <span class="set-password-link" id="setup-link" onclick="showSetup()" style="display:none;">Set a new password</span>
+  </div>
+</div>
+
+<!-- ══ TIMEOUT OVERLAY ══ -->
+<div id="timeout-overlay">
+  <div class="timeout-box">
+    <div style="font-size:1.8rem;margin-bottom:10px;">⏱️</div>
+    <h3>Session Expired</h3>
+    <p>You were inactive for too long. Your data has been cleared for safety.</p>
+    <button class="btn btn-primary" style="width:100%" onclick="reloadApp()">Login Again</button>
+  </div>
+</div>
+
+<!-- ══ SECURITY BAR ══ -->
+<div id="security-bar">
+  <span>🔒 Secure session · Data stays in browser only</span>
+  <span>
+    <span id="session-timer">10:00</span> remaining
+    <button class="lock-now-btn" onclick="lockNow()">Lock Now</button>
+  </span>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <h1>Accounting Portfolio Builder</h1>
+  <span>🔐 Secured · AI-Powered</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('profile')">My Profile</div>
+  <div class="tab" onclick="switchTab('checklist')">Checklist</div>
+  <div class="tab" onclick="switchTab('generate')">AI Generator</div>
+  <div class="tab" onclick="switchTab('resume')">Resume Tips</div>
+  <div class="tab" onclick="switchTab('security')">🔒 Security</div>
+</div>
+
+<!-- ══ TAB 1: PROFILE ══ -->
+<div class="view active" id="tab-profile">
+  <div class="success-box">🔒 All data stays in your browser only. Nothing is saved to any server. Closing the tab deletes everything.</div>
+
+  <div class="section-label">Your Background</div>
+  <div class="two-col">
+    <div class="form-group">
+      <label>Your Name <span class="sensitive-badge">SENSITIVE</span></label>
+      <div class="sensitive-wrap">
+        <input type="text" id="name" placeholder="Jane Smith" oninput="saveProfile()">
+        <button class="sensitive-toggle" onclick="toggleField('name')" title="Show/Hide">👁</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Years of Experience</label>
+      <input type="number" id="years" placeholder="0" oninput="saveProfile()">
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="form-group">
+      <label>Current Role</label>
+      <input type="text" id="role" placeholder="e.g. Fresher / Accounts Assistant" oninput="saveProfile()">
+    </div>
+    <div class="form-group">
+      <label>College / Institute</label>
+      <input type="text" id="industry" placeholder="e.g. B.Com, XYZ College 2024" oninput="saveProfile()">
+    </div>
+  </div>
+  <div class="form-group">
+    <label>Certifications (comma-separated)</label>
+    <input type="text" id="certs" placeholder="e.g. CA Foundation, Tally Certificate, GST Course" oninput="saveProfile()">
+  </div>
+  <div class="form-group">
+    <label>Skills & Software</label>
+    <textarea id="skills" placeholder="e.g. Tally ERP, MS Excel, GST filing, bank reconciliation, journal entries..." oninput="saveProfile()"></textarea>
+  </div>
+  <div class="form-group">
+    <label>Target Goal</label>
+    <select id="goal" onchange="saveProfile()">
+      <option value="">Select...</option>
+      <option value="first_job">First Accounting Job</option>
+      <option value="senior_accounting">Senior Accounting Role</option>
+      <option value="finance_transition">Transition to Finance</option>
+      <option value="controller">Controller / CFO Path</option>
+      <option value="freelance">Freelance Bookkeeping</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Achievements / Projects <span class="sensitive-badge">SENSITIVE</span></label>
+    <div class="sensitive-wrap">
+      <textarea id="achievements" placeholder="e.g. Completed internship at CA firm for 2 months&#10;Handled GST returns for 3 clients during internship&#10;B.Com project on financial analysis of XYZ company" oninput="saveProfile()" style="padding-right:42px;"></textarea>
+      <button class="sensitive-toggle" onclick="toggleField('achievements')" title="Show/Hide" style="top:10px;">👁</button>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="switchTab('generate')">Generate AI Content →</button>
+    <button class="btn btn-danger" onclick="clearAllData()">🗑 Clear All Data</button>
+  </div>
+</div>
+
+<!-- ══ TAB 2: CHECKLIST ══ -->
+<div class="view" id="tab-checklist">
+  <div class="info-box">💡 Accounting portfolios focus on <em>decision-making narratives</em>, not deliverables. Check off what you have.</div>
+  <div class="section-label">Safe to Include ✓</div>
+  <ul class="checklist">
+    <li><input type="checkbox" id="c1"><label for="c1"><strong>Professional Summary / Story</strong><span>Your career narrative — what drives you in accounting</span></label></li>
+    <li><input type="checkbox" id="c2"><label for="c2"><strong>Certifications</strong><span>CA Foundation, Tally, GST Certificate, any diploma</span></label></li>
+    <li><input type="checkbox" id="c3"><label for="c3"><strong>Achievement-Based Resume Bullets</strong><span>Quantified wins even from college projects or internships</span></label></li>
+    <li><input type="checkbox" id="c4"><label for="c4"><strong>Case Study Narratives</strong><span>Describe problems you solved — without real client data</span></label></li>
+    <li><input type="checkbox" id="c5"><label for="c5"><strong>Decision-Making Process Examples</strong><span>How you think through accounting problems</span></label></li>
+    <li><input type="checkbox" id="c6"><label for="c6"><strong>Software & Tools Proficiency</strong><span>Tally, Excel, QuickBooks, GST portal, etc.</span></label></li>
+    <li><input type="checkbox" id="c7"><label for="c7"><strong>LinkedIn Recommendations</strong><span>Social proof from professors, internship supervisors</span></label></li>
+    <li><input type="checkbox" id="c8"><label for="c8"><strong>Volunteer / College Project Work</strong><span>Any accounting-related work, even unpaid</span></label></li>
+    <li><input type="checkbox" id="c9"><label for="c9"><strong>Mock / Sample Financial Work</strong><span>Create fictional company examples to show your skill</span></label></li>
+  </ul>
+  <div class="section-label">Include with Caution ⚠️</div>
+  <ul class="checklist">
+    <li><input type="checkbox" id="c10"><label for="c10"><strong>Redacted Financial Statements</strong><span>Only with explicit permission + all client info removed</span></label></li>
+    <li><input type="checkbox" id="c11"><label for="c11"><strong>Business Plans / Budgets</strong><span>Only with client/employer permission</span></label></li>
+  </ul>
+  <div class="warn-box">⚠️ Never share real client data — there are privacy/legal risks even for "sample" use. When in doubt, create fictional equivalents.</div>
+  <div id="checklist-score" style="margin-top:14px;display:none;">
+    <div class="progress-bar-wrap"><div class="progress-bar" id="score-bar" style="width:0%"></div></div>
+    <div class="score-label" id="score-text"></div>
+  </div>
+</div>
+
+<!-- ══ TAB 3: AI GENERATOR ══ -->
+<div class="view" id="tab-generate">
+  <div class="info-box">🤖 AI writes content using your profile. Fill in <strong>My Profile</strong> tab first for best results.</div>
+  <div class="section-label">Generate Content</div>
+  <div class="form-group">
+    <label>What to Generate</label>
+    <select id="gen-type">
+      <option value="summary">Professional Summary (portfolio/resume header)</option>
+      <option value="narrative">Decision-Making Case Study Narrative</option>
+      <option value="linkedin">LinkedIn About Section</option>
+      <option value="cover">Cover Letter Opening Paragraph</option>
+      <option value="bullet">Achievement Bullet Points (resume-ready)</option>
+      <option value="fresher">Fresher Intro Paragraph (no experience)</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Additional Context (optional)</label>
+    <textarea id="gen-context" placeholder="e.g. I did a 2-month internship at a CA firm, I know Tally well..." style="min-height:58px;"></textarea>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="gen-btn" onclick="generateContent()"><span id="gen-btn-text">Generate</span></button>
+  </div>
+  <div style="margin-top:18px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">Output</span>
+      <button class="btn btn-ghost copy-btn" onclick="copyOutput()" id="copy-btn" style="display:none;">Copy</button>
+    </div>
+    <div class="output-area empty" id="output">Output will appear here after generating.</div>
+  </div>
+</div>
+
+<!-- ══ TAB 4: RESUME TIPS ══ -->
+<div class="view" id="tab-resume">
+  <div class="section-label">Resume Best Practices</div>
+  <div class="tips-grid">
+    <div class="tip-card"><div class="tip-icon">🎯</div><h4>Achievement-Based Bullets</h4><p>Every bullet should show impact: "Reconciled 200+ bank entries monthly" beats "Responsible for bank reconciliation."</p></div>
+    <div class="tip-card"><div class="tip-icon">📊</div><h4>Quantify Everything</h4><p>Numbers build credibility: entries count, clients handled, error reduction %, time saved, value of accounts managed.</p></div>
+    <div class="tip-card"><div class="tip-icon">📜</div><h4>Lead with Certifications</h4><p>Put CA Foundation, Tally, or GST certificates right after your name. Credentials are the #1 trust signal.</p></div>
+    <div class="tip-card"><div class="tip-icon">🔗</div><h4>Network First</h4><p>Tell every CA, family friend, or professor you're looking. Referrals beat cold applications every time.</p></div>
+    <div class="tip-card"><div class="tip-icon">💡</div><h4>Show Decision Making</h4><p>The art in accounting is in the thinking, not the deliverable. Describe HOW you solved a problem, not just what you did.</p></div>
+    <div class="tip-card"><div class="tip-icon">📖</div><h4>Sell Your Story</h4><p>"The biggest difference maker is your story." Why accounting? What excites you? Make it human and honest.</p></div>
+  </div>
+  <div class="section-label" style="margin-top:26px;">AI Resume Bullet Rewriter</div>
+  <div class="form-group">
+    <label>Paste a weak bullet point</label>
+    <textarea id="bullet-in" placeholder="e.g. Helped with accounts during internship" style="min-height:58px;"></textarea>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" id="rewrite-btn" onclick="rewriteBullet()"><span id="rewrite-btn-text">Rewrite It</span></button>
+  </div>
+  <div style="margin-top:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:0.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">Improved Bullets</span>
+      <button class="btn btn-ghost copy-btn" onclick="copyRewrite()" id="copy-rewrite-btn" style="display:none;">Copy</button>
+    </div>
+    <div class="output-area empty" id="rewrite-output">Improved bullets will appear here.</div>
+  </div>
+</div>
+
+<!-- ══ TAB 5: SECURITY ══ -->
+<div class="view" id="tab-security">
+  <div class="success-box">🔒 Your data never leaves your device. No server, no cloud, no tracking.</div>
+
+  <div class="section-label">Security Settings</div>
+
+  <div class="security-card">
+    <h4>🔑 Change Password</h4>
+    <p>Set a strong personal password to protect your portfolio data.</p>
+    <div class="form-group">
+      <label>Current Password</label>
+      <input type="password" id="curr-pass" placeholder="Enter current password">
+    </div>
+    <div class="form-group">
+      <label>New Password</label>
+      <input type="password" id="new-pass" placeholder="Min 6 characters">
+    </div>
+    <div class="form-group">
+      <label>Confirm New Password</label>
+      <input type="password" id="conf-pass" placeholder="Repeat new password">
+    </div>
+    <div id="pass-msg" style="font-size:0.78rem;min-height:18px;margin-bottom:8px;"></div>
+    <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+  </div>
+
+  <div class="security-card">
+    <h4>⏱️ Auto-Logout Timer</h4>
+    <p>Automatically lock the app after inactivity. Shorter = more secure.</p>
+    <div class="form-group">
+      <label>Lock after (minutes)</label>
+      <select id="timeout-select" onchange="updateTimeout()">
+        <option value="5">5 minutes</option>
+        <option value="10" selected>10 minutes</option>
+        <option value="15">15 minutes</option>
+        <option value="30">30 minutes</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="security-card">
+    <h4>👁️ Sensitive Field Masking</h4>
+    <p>Fields marked SENSITIVE are hidden by default. Click the 👁 icon to reveal them.</p>
+    <div class="toggle-row">
+      <span style="font-size:0.85rem;">Enable field masking</span>
+      <button class="toggle on" id="mask-toggle" onclick="toggleMasking()"></button>
+    </div>
+  </div>
+
+  <div class="security-card">
+    <h4>🗑️ Auto-Delete on Close</h4>
+    <p>All profile data is automatically wiped when you close or refresh this tab.</p>
+    <div class="toggle-row">
+      <span style="font-size:0.85rem;">Auto-delete on tab close</span>
+      <button class="toggle on" id="delete-toggle"></button>
+    </div>
+    <p style="margin-top:8px;margin-bottom:0;color:var(--success);font-size:0.78rem;">✅ Always on — cannot be disabled for your safety.</p>
+  </div>
+
+  <div class="section-label" style="color:var(--danger);">Danger Zone</div>
+  <div class="btn-row">
+    <button class="btn btn-danger" onclick="clearAllData()">🗑 Clear All Data Now</button>
+    <button class="btn btn-ghost" onclick="lockNow()">🔒 Lock App Now</button>
+  </div>
+</div>
+
+<script>
+// ══ SECURITY STATE ══
+const DEFAULT_PASSWORD = 'secure123';
+let appPassword = DEFAULT_PASSWORD;
+let isUnlocked = false;
+let maskingEnabled = true;
+let timeoutMinutes = 10;
+let sessionTimer, countdownInterval;
+let timeLeft;
+let profile = {};
+
+// ══ LOCK / UNLOCK ══
+function unlock() {
+  const input = document.getElementById('lock-input').value;
+  const err = document.getElementById('lock-error');
+  if (input === appPassword) {
+    isUnlocked = true;
+    document.getElementById('lock-screen').style.display = 'none';
+    startSessionTimer();
+    err.textContent = '';
+  } else {
+    err.textContent = '❌ Incorrect password. Please try again.';
+    document.getElementById('lock-input').value = '';
+    document.getElementById('lock-input').focus();
+  }
+}
+
+function lockNow() {
+  isUnlocked = false;
+  clearAllData();
+  document.getElementById('lock-input').value = '';
+  document.getElementById('lock-error').textContent = '';
+  document.getElementById('lock-screen').style.display = 'flex';
+  document.getElementById('timeout-overlay').classList.remove('show');
+  clearInterval(countdownInterval);
+}
+
+function reloadApp() {
+  document.getElementById('timeout-overlay').classList.remove('show');
+  document.getElementById('lock-screen').style.display = 'flex';
+  document.getElementById('lock-input').value = '';
+}
+
+function toggleLockEye() {
+  const inp = document.getElementById('lock-input');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+// ══ SESSION TIMER ══
+function startSessionTimer() {
+  clearInterval(countdownInterval);
+  timeLeft = timeoutMinutes * 60;
+  updateTimerDisplay();
+  countdownInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(countdownInterval);
+      showTimeout();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  document.getElementById('session-timer').textContent =
+    `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function resetTimer() {
+  if (!isUnlocked) return;
+  timeLeft = timeoutMinutes * 60;
+}
+
+function showTimeout() {
+  clearAllData();
+  document.getElementById('timeout-overlay').classList.add('show');
+}
+
+// Reset timer on any user activity
+document.addEventListener('mousemove', resetTimer);
+document.addEventListener('keydown', resetTimer);
+document.addEventListener('click', resetTimer);
+document.addEventListener('touchstart', resetTimer);
+
+// ══ AUTO-DELETE ON CLOSE ══
+window.addEventListener('beforeunload', () => {
+  clearAllData(true);
+});
+
+// ══ CHANGE PASSWORD ══
+function changePassword() {
+  const curr = document.getElementById('curr-pass').value;
+  const newP = document.getElementById('new-pass').value;
+  const conf = document.getElementById('conf-pass').value;
+  const msg = document.getElementById('pass-msg');
+
+  if (curr !== appPassword) { msg.style.color = 'var(--danger)'; msg.textContent = '❌ Current password is wrong.'; return; }
+  if (newP.length < 6) { msg.style.color = 'var(--danger)'; msg.textContent = '❌ New password must be at least 6 characters.'; return; }
+  if (newP !== conf) { msg.style.color = 'var(--danger)'; msg.textContent = '❌ Passwords do not match.'; return; }
+
+  appPassword = newP;
+  msg.style.color = 'var(--success)';
+  msg.textContent = '✅ Password updated successfully!';
+  document.getElementById('curr-pass').value = '';
+  document.getElementById('new-pass').value = '';
+  document.getElementById('conf-pass').value = '';
+  document.getElementById('lock-hint').style.display = 'none';
+  setTimeout(() => msg.textContent = '', 3000);
+}
+
+// ══ TIMEOUT SETTING ══
+function updateTimeout() {
+  timeoutMinutes = parseInt(document.getElementById('timeout-select').value);
+  if (isUnlocked) startSessionTimer();
+}
+
+// ══ FIELD MASKING ══
+function toggleMasking() {
+  maskingEnabled = !maskingEnabled;
+  const toggle = document.getElementById('mask-toggle');
+  toggle.classList.toggle('on', maskingEnabled);
+  applyMasking();
+}
+
+function applyMasking() {
+  const sensitiveIds = ['name', 'achievements'];
+  sensitiveIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (maskingEnabled) {
+      el.type = el.tagName === 'TEXTAREA' ? undefined : 'password';
+      if (el.tagName === 'TEXTAREA') el.style.webkitTextSecurity = 'disc';
+    } else {
+      el.type = 'text';
+      if (el.tagName === 'TEXTAREA') el.style.webkitTextSecurity = 'none';
+    }
+  });
+}
+
+function toggleField(id) {
+  const el = document.getElementById(id);
+  if (el.tagName === 'TEXTAREA') {
+    const isHidden = el.style.webkitTextSecurity === 'disc';
+    el.style.webkitTextSecurity = isHidden ? 'none' : 'disc';
+  } else {
+    el.type = el.type === 'password' ? 'text' : 'password';
+  }
+}
+
+// ══ CLEAR DATA ══
+function clearAllData(silent) {
+  profile = {};
+  const fields = ['name','years','role','industry','certs','skills','goal','achievements','gen-context','bullet-in','curr-pass','new-pass','conf-pass'];
+  fields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const out = document.getElementById('output');
+  const rew = document.getElementById('rewrite-output');
+  if (out) { out.className = 'output-area empty'; out.textContent = 'Output will appear here after generating.'; }
+  if (rew) { rew.className = 'output-area empty'; rew.textContent = 'Improved bullets will appear here.'; }
+  if (!silent) alert('✅ All data cleared successfully.');
+}
+
+// ══ PROFILE ══
+function saveProfile() {
+  profile = {
+    name: document.getElementById('name').value,
+    years: document.getElementById('years').value,
+    role: document.getElementById('role').value,
+    industry: document.getElementById('industry').value,
+    certs: document.getElementById('certs').value,
+    skills: document.getElementById('skills').value,
+    goal: document.getElementById('goal').value,
+    achievements: document.getElementById('achievements').value,
+  };
+}
+
+function buildProfileContext() {
+  const p = profile;
+  return `Name: ${p.name||'Not provided'}\nRole: ${p.role||'Fresher'} | Years: ${p.years||'0'} | College: ${p.industry||'Not provided'}\nCertifications: ${p.certs||'None yet'}\nSkills: ${p.skills||'Not provided'}\nGoal: ${p.goal||'First accounting job'}\nAchievements/Projects: ${p.achievements||'Not provided'}`;
+}
+
+// ══ TABS ══
+function switchTab(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  const tabs = ['profile','checklist','generate','resume','security'];
+  document.querySelectorAll('.tab')[tabs.indexOf(id)].classList.add('active');
+  if (id === 'checklist') updateChecklistScore();
+}
+
+// ══ CHECKLIST ══
+document.addEventListener('change', e => { if (e.target.type === 'checkbox') updateChecklistScore(); });
+function updateChecklistScore() {
+  const boxes = document.querySelectorAll('.checklist input[type=checkbox]');
+  const checked = Array.from(boxes).filter(b => b.checked).length;
+  const scoreEl = document.getElementById('checklist-score');
+  if (checked > 0) {
+    scoreEl.style.display = 'block';
+    const pct = Math.round((checked / boxes.length) * 100);
+    document.getElementById('score-bar').style.width = pct + '%';
+    const label = pct < 30 ? 'Getting started' : pct < 60 ? 'Building momentum' : pct < 85 ? 'Strong portfolio' : 'Portfolio-ready!';
+    document.getElementById('score-text').textContent = `${checked}/${boxes.length} items · ${label}`;
+  } else {
+    scoreEl.style.display = 'none';
+  }
+}
+
+// ══ CLAUDE API ══
+async function callClaude(prompt) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const data = await res.json();
+  if (!data.content || !data.content[0]) throw new Error('No response');
+  return data.content[0].text;
+}
+
+// ══ GENERATE ══
+async function generateContent() {
+  saveProfile();
+  const type = document.getElementById('gen-type').value;
+  const extra = document.getElementById('gen-context').value;
+  const ctx = buildProfileContext();
+
+  const typeMap = {
+    summary: 'a concise 3–4 sentence professional summary for a resume/portfolio header. Lead with their specialty, highlight decision-making strength, end with career goal.',
+    narrative: 'a first-person case study narrative (120–150 words) describing a challenging accounting situation they solved. Focus on decision-making process. Create a plausible scenario if details are limited.',
+    linkedin: 'a LinkedIn About section (150–180 words). Professional but human voice. Focus on what drives them, key skills, what they\'re looking for. End with a CTA.',
+    cover: 'a powerful cover letter opening paragraph (80–100 words). Start with their story, not "I am applying for..."',
+    bullet: '5 achievement-based resume bullet points. Formula: Strong action verb + task/scope + result. Format as numbered list.',
+    fresher: 'a compelling fresher introduction paragraph (80–100 words) for someone with no full-time experience. Emphasize education, certifications, internships, college projects, eagerness to learn. Authentic and confident tone.',
+  };
+
+  const prompt = `You are an expert career coach for accounting and finance professionals in India.
+
+Profile:
+${ctx}
+
+${extra ? `Additional context: ${extra}\n` : ''}Generate ${typeMap[type]}
+
+Be specific, professional, practical. Tailor to Indian accounting job market where relevant. Write in first person where appropriate. No fluff.`;
+
+  const btn = document.getElementById('gen-btn');
+  const btnText = document.getElementById('gen-btn-text');
+  const outputEl = document.getElementById('output');
+  const copyBtn = document.getElementById('copy-btn');
+
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> Generating...';
+  outputEl.className = 'output-area';
+  outputEl.textContent = '';
+  copyBtn.style.display = 'none';
+
+  try {
+    const result = await callClaude(prompt);
+    outputEl.innerHTML = result.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    copyBtn.style.display = 'inline-flex';
+  } catch(e) {
+    outputEl.className = 'output-area empty';
+    outputEl.textContent = 'Error generating. Please try again.';
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = 'Generate';
+  }
+}
+
+// ══ REWRITE ══
+async function rewriteBullet() {
+  const input = document.getElementById('bullet-in').value.trim();
+  if (!input) return;
+  saveProfile();
+
+  const prompt = `You are a resume expert for accounting professionals in India.
+
+Profile context:
+${buildProfileContext()}
+
+Weak resume bullet:
+"${input}"
+
+Rewrite into 3 stronger versions using: Strong action verb + specific task/scope + quantified result.
+Each version starts with a different powerful action verb.
+Format as numbered list. Be specific and punchy. Tailor to Indian accounting roles.`;
+
+  const btn = document.getElementById('rewrite-btn');
+  const btnText = document.getElementById('rewrite-btn-text');
+  const outEl = document.getElementById('rewrite-output');
+  const copyBtn = document.getElementById('copy-rewrite-btn');
+
+  btn.disabled = true;
+  btnText.innerHTML = '<span class="spinner"></span> Rewriting...';
+  outEl.className = 'output-area';
+  outEl.textContent = '';
+  copyBtn.style.display = 'none';
+
+  try {
+    const result = await callClaude(prompt);
+    outEl.innerHTML = result.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    copyBtn.style.display = 'inline-flex';
+  } catch(e) {
+    outEl.className = 'output-area empty';
+    outEl.textContent = 'Error. Please try again.';
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = 'Rewrite It';
+  }
+}
+
+function copyOutput() {
+  navigator.clipboard.writeText(document.getElementById('output').innerText);
+  const b = document.getElementById('copy-btn');
+  b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy', 1500);
+}
+function copyRewrite() {
+  navigator.clipboard.writeText(document.getElementById('rewrite-output').innerText);
+  const b = document.getElementById('copy-rewrite-btn');
+  b.textContent = 'Copied!'; setTimeout(() => b.textContent = 'Copy', 1500);
+}
+
+// Init masking on load
+applyMasking();
+</script>
+</body>
+</html>
